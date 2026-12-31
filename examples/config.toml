@@ -1,0 +1,34 @@
+version = 1
+
+[scan]
+code_roots = ['C:\1-work\hmck', 'C:\2-code']
+older = "30d"
+worktree_older = "7d"
+min_age = "24h"
+max_threads = 8
+
+[worktrees]
+codex = true
+claude = true
+cursor = true
+
+[runtime]
+pyinstaller = true
+playwright_temp = true
+playwright_browsers = false
+
+[claude]
+debug_older = "14d"
+shell_snapshots_older = "30d"
+file_history_older = "30d"
+large_session_mb = 100
+
+[opencode]
+snapshot_warning_mb = 1024
+
+[context_mode]
+database_warning_mb = 256
+
+[exclude]
+# Suggested exclusion for reference checkouts: paths = ['C:\2-code\_refs']
+paths = []
