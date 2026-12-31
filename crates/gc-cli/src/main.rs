@@ -1,3 +1,5 @@
+mod hd_service;
+
 use clap::{Args, Parser, Subcommand};
 use harness_gc_core::{
     CleanupAction, Config, ScanReport, Scope,
@@ -31,8 +33,10 @@ enum Command {
     PruneWorktrees(Execution),
     /// Create a user configuration without overwriting an existing file.
     InitConfig,
+    #[command(hide = true)]
+    HdService,
 }
-#[derive(Args)]
+#[derive(Args, Default)]
 struct Options {
     #[arg(long)]
     json: bool,
@@ -233,6 +237,10 @@ fn execute(args: Execution, mut request: Request) -> Result<u8, String> {
 }
 fn run() -> Result<u8, String> {
     match Cli::parse().command {
+        Command::HdService => {
+            harness_native_plugin::run("harness-gc", hd_service::Service::default())?;
+            Ok(0)
+        }
         Command::InitConfig => {
             let path = Scope::system()?
                 .home

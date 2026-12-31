@@ -1,0 +1,44 @@
+{
+  "id": "harness-gc",
+  "name": "Harness GC",
+  "version": "0.1.0",
+  "protocol": 2,
+  "minDeskVersion": "2.3.1",
+  "engines": {
+    "harnessDesk": "^2.0.0"
+  },
+  "platforms": [
+    "win32-x64"
+  ],
+  "entries": {
+    "gui": "ui/index.html",
+    "service": {
+      "runtime": "native",
+      "file": "harness-gc.exe",
+      "args": [
+        "hd-service"
+      ]
+    },
+    "cli": {
+      "runtime": "native",
+      "file": "harness-gc.exe"
+    }
+  },
+  "methods": [
+    "status",
+    "scan",
+    "preview",
+    "apply",
+    "dismiss"
+  ],
+  "permissions": [
+    "filesystem",
+    "git",
+    "history",
+    "trash"
+  ],
+  "contributes": {
+    "label": "工作区清理",
+    "serial": true
+  }
+}

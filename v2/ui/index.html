@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+  <title>工作区清理</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <header><h1>工作区清理</h1><span id="phase" role="status"></span></header>
+    <div id="alert" role="alert" hidden></div>
+    <section id="options" hidden>
+      <div class="bar">
+        <select id="category" aria-label="扫描范围">
+          <option value="all">全部范围</option><option value="worktrees">Agent 工作树</option>
+          <option value="artifacts">项目产物</option><option value="temp">临时缓存</option><option value="history">历史与快照</option>
+        </select>
+        <input id="root" hidden aria-label="项目根目录" placeholder="项目根目录，留空使用配置">
+        <button id="scan" class="primary" type="button">开始扫描</button>
+      </div>
+      <p id="roots"></p>
+    </section>
+    <section id="content"></section>
+    <footer hidden></footer>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>

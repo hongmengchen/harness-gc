@@ -10,6 +10,7 @@ name = "harness-gc"
 path = "src/main.rs"
 
 [dependencies]
+harness-native-plugin = { git = "https://github.com/hongmengchen/harness-core.git", rev = "587070359c05d7275b8673254f88600da30cde80" }
 harness-gc-core = { path = "../gc-core" }
 clap = { version = "4", features = ["derive"] }
 serde_json.workspace = true

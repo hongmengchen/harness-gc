@@ -17,8 +17,7 @@ pub fn file(p: impl AsRef<Path>, bytes: usize) {
 }
 impl Fixture {
     pub fn new() -> Self {
-        let temp = tempfile::tempdir_in(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target"))
-            .unwrap();
+        let temp = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
         let home = std::path::absolute(temp.path()).unwrap();
         let root = home.join("code");
         fs::create_dir(&root).unwrap();

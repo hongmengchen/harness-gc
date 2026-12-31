@@ -17,6 +17,11 @@ fn unavailable() -> io::Error {
 
 pub(crate) fn command(root: &Path) -> Command {
     let mut cmd = Command::new("git");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW);
+    }
     cmd.current_dir(root)
         .stdin(Stdio::null())
         .stderr(Stdio::null())

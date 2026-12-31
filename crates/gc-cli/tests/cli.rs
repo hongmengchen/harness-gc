@@ -4,8 +4,7 @@ use std::{fs, path::Path, process::Command};
 
 #[test]
 fn preview_and_explicit_apply_only_inside_fixture() {
-    let temp =
-        tempfile::tempdir_in(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target")).unwrap();
+    let temp = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
     let root = std::path::absolute(temp.path()).unwrap();
     let modules = root.join("demo/node_modules");
     fs::create_dir_all(&modules).unwrap();

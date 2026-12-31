@@ -1,0 +1,482 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "harness-gc IPC",
+    "version": "2.0",
+    "description": "Local protocol 2. Paths are logical operation IDs. Transport is Desk IPC."
+  },
+  "paths": {
+    "/harness-gc/status": {
+      "post": {
+        "operationId": "callStatus",
+        "x-ipc-arguments": [],
+        "responses": {
+          "200": {
+            "description": "Decoded IPC value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GcState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/harness-gc/scan": {
+      "post": {
+        "operationId": "callScan",
+        "x-ipc-arguments": [
+          "category",
+          "root"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "category": {
+                    "type": "string"
+                  },
+                  "root": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "category",
+                  "root"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decoded IPC value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GcState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/harness-gc/preview": {
+      "post": {
+        "operationId": "callPreview",
+        "x-ipc-arguments": [
+          "targets",
+          "mode"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "targets": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "mode": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "targets",
+                  "mode"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decoded IPC value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GcState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/harness-gc/apply": {
+      "post": {
+        "operationId": "callApply",
+        "x-ipc-arguments": [
+          "key"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decoded IPC value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GcState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/harness-gc/dismiss": {
+      "post": {
+        "operationId": "callDismiss",
+        "x-ipc-arguments": [],
+        "responses": {
+          "200": {
+            "description": "Decoded IPC value",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GcState"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "GcSize": {
+        "type": "object",
+        "properties": {
+          "logical_bytes": {
+            "type": "integer"
+          },
+          "exclusive_bytes": {
+            "type": "integer"
+          },
+          "shared_bytes": {
+            "type": "integer"
+          },
+          "unknown_files": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "logical_bytes",
+          "exclusive_bytes",
+          "shared_bytes",
+          "unknown_files"
+        ]
+      },
+      "GcAction": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "estimate": {
+            "$ref": "#/components/schemas/GcSize"
+          },
+          "default": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action",
+          "status",
+          "reasons",
+          "estimate",
+          "default"
+        ]
+      },
+      "GcTarget": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "last_write": {
+            "type": "string",
+            "nullable": true
+          },
+          "size": {
+            "$ref": "#/components/schemas/GcSize"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GcAction"
+            }
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "relative_path": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code"
+              ]
+            }
+          },
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "size": {
+                  "$ref": "#/components/schemas/GcSize"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "reasons": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "name",
+                "size",
+                "status",
+                "reasons"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "kind",
+          "rule",
+          "last_write",
+          "size",
+          "actions",
+          "findings",
+          "artifacts"
+        ]
+      },
+      "GcState": {
+        "type": "object",
+        "properties": {
+          "phase": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "key": {
+            "type": "string"
+          },
+          "roots": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "older": {
+            "type": "string"
+          },
+          "worktreeOlder": {
+            "type": "string"
+          },
+          "minAge": {
+            "type": "string"
+          },
+          "scan": {
+            "type": "object",
+            "properties": {
+              "complete": {
+                "type": "boolean"
+              },
+              "issues": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "targets": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GcTarget"
+                }
+              },
+              "summary": {
+                "type": "object",
+                "properties": {
+                  "total_targets": {
+                    "type": "integer"
+                  },
+                  "total_size": {
+                    "$ref": "#/components/schemas/GcSize"
+                  },
+                  "reclaimable_default": {
+                    "$ref": "#/components/schemas/GcSize"
+                  }
+                },
+                "required": [
+                  "total_targets",
+                  "total_size",
+                  "reclaimable_default"
+                ]
+              }
+            },
+            "required": [
+              "complete",
+              "issues",
+              "targets",
+              "summary"
+            ]
+          },
+          "execution": {
+            "type": "object",
+            "properties": {
+              "complete": {
+                "type": "boolean"
+              },
+              "estimated_bytes": {
+                "type": "integer"
+              },
+              "issues": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "recommendations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "action": {
+                      "type": "string"
+                    },
+                    "strategy": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "approved": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "path"
+                        ]
+                      }
+                    },
+                    "reasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "estimated_bytes": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "path",
+                    "action",
+                    "strategy",
+                    "status",
+                    "approved",
+                    "reasons",
+                    "estimated_bytes"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "complete",
+              "estimated_bytes",
+              "issues",
+              "recommendations",
+              "items"
+            ]
+          }
+        },
+        "required": [
+          "phase"
+        ]
+      }
+    }
+  }
+}
