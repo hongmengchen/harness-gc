@@ -26,6 +26,11 @@ pub trait MetadataProvider: Sync {
 }
 pub struct Native;
 
+#[cfg(unix)]
+pub fn scan_metadata(path: &Path) -> io::Result<FileFacts> {
+    Native.inspect(path)
+}
+
 pub fn is_boundary(meta: &fs::Metadata) -> bool {
     #[cfg(windows)]
     {

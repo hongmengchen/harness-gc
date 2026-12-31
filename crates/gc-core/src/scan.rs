@@ -58,6 +58,8 @@ impl Decision {
 }
 
 pub struct Scanner<'a> {
+    pub progress: Option<&'a crate::ScanProgress>,
+    pub read_only: bool,
     pub config: &'a Config,
     pub boundaries: &'a Boundaries,
     pub now: SystemTime,
@@ -333,6 +335,9 @@ impl Inventory<'_> {
         let check_descendants = self.scanner.boundaries.has_descendant(root);
         let mut active: Option<(usize, usize, bool)> = None;
         while let Some(item) = entries.next() {
+            if let Some(p) = self.scanner.progress {
+                p.visit();
+            }
             let entry = match item {
                 Ok(e) => e,
                 Err(e) => {
@@ -470,7 +475,12 @@ impl Inventory<'_> {
             } else {
                 &mut self.artifacts[artifact - 1].size
             };
-            match Native.inspect(path) {
+            let facts = if self.scanner.read_only {
+                platform::scan_metadata(path)
+            } else {
+                Native.inspect(path)
+            };
+            match facts {
                 Ok(facts) => self.scanner.ledger.record(
                     Part {
                         target: self.index,

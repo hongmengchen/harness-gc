@@ -46,6 +46,14 @@ export interface GcTarget {
   artifacts: GcTargetArtifactsItem[];
 }
 
+export type GcStateProgress = {
+  stage: string;
+  elapsed_seconds: number;
+  entries: number;
+  total: number;
+  completed: number;
+};
+
 export type GcStateScanSummary = {
   total_targets: number;
   total_size: GcSize;
@@ -84,6 +92,7 @@ export type GcStateExecution = {
 };
 
 export interface GcState {
+  progress?: GcStateProgress;
   phase: string;
   /** @nullable */
   error?: string | null;

@@ -30,7 +30,10 @@ input[type=checkbox] { margin:0; min-height:0; width:16px; height:16px; accent-c
 .amount small,.row label small { display:block; }
 .row details { margin-top:4px; font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
 .row details p { padding:4px 0 0 12px; }
-.progress { margin:45px auto; max-width:440px; text-align:center; }
+.progress { margin:45px auto; max-width:480px; text-align:center; font-variant-numeric:tabular-nums; }
+.progress .line { font-size:13px; color:var(--muted); }
+.progress strong { color:var(--text,inherit); font-size:15px; }
+.progress p { margin-top:12px; }
 progress { width:100%; accent-color:var(--accent); }
 footer { position:sticky; bottom:0; background:var(--base); border-top:1px solid var(--line); padding:14px 0; justify-content:flex-end; }
 footer strong { margin-right:auto; }

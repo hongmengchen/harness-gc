@@ -7,6 +7,23 @@ fn target<'a>(r: &'a ScanReport, rule: &str) -> &'a ScanTarget {
 }
 
 #[test]
+fn progress_counts_entries_and_finishes_with_the_reported_targets() {
+    let f = Fixture::new();
+    let modules = f.project("progress");
+    file(modules.join("one"), 8192);
+    fs::hard_link(modules.join("one"), modules.join("two")).unwrap();
+    let progress = harness_gc_core::ScanProgress::default();
+    assert_eq!(progress.snapshot().stage, "discovery");
+    let report = harness_gc_core::scan_with_progress(&f.config, &f.scope, &progress).unwrap();
+    let end = progress.snapshot();
+    assert_eq!(end.stage, "accounting");
+    assert_eq!(end.total, 1);
+    assert_eq!(end.completed, report.targets.len());
+    assert!(end.entries >= 5);
+    assert_eq!(report.summary.total_size, f.run().summary.total_size);
+}
+
+#[test]
 fn shared_links_across_targets_use_union_not_sum() {
     let mut f = Fixture::new();
     let a = f.project("a").join("a");

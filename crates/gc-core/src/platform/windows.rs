@@ -11,7 +11,7 @@ use std::{
 use windows_sys::Win32::{
     Foundation::*,
     Storage::FileSystem::*,
-    System::{Diagnostics::ToolHelp::*, Threading::*},
+    System::{Diagnostics::ToolHelp::*, LibraryLoader::*, Threading::*},
 };
 
 pub fn display_path(path: &Path) -> PathBuf {
@@ -121,6 +121,100 @@ pub fn handle_id(file: &OwnedHandle) -> io::Result<FileIdentity> {
     }
     Ok(FileIdentity(id.VolumeSerialNumber, id.FileId.Identifier))
 }
+// FILE_STAT_BASIC_INFORMATION from winnt.h. windows-sys 0.61 does not yet
+// expose this class, which returns both the link count and the full file ID.
+#[repr(C)]
+#[derive(Default)]
+struct FileStatBasic {
+    file_id: i64,
+    timestamps: [i64; 4],
+    allocation_size: i64,
+    end_of_file: i64,
+    attributes: u32,
+    reparse_tag: u32,
+    links: u32,
+    device_type: u32,
+    device_characteristics: u32,
+    reserved: u32,
+    volume_serial: u64,
+    file_id_128: [u8; 16],
+}
+
+type QueryByName = unsafe extern "system" fn(*const u16, i32, *mut FileStatBasic, u32) -> i32;
+
+fn query_by_name() -> Option<QueryByName> {
+    static QUERY: std::sync::OnceLock<Option<QueryByName>> = std::sync::OnceLock::new();
+    // SAFETY: kernel32 remains loaded for the process lifetime. Match the
+    // documented GetFileInformationByName ABI, or fall back on older Windows.
+    *QUERY.get_or_init(|| unsafe {
+        let module = GetModuleHandleW(windows_sys::w!("kernel32.dll"));
+        if module.is_null() {
+            return None;
+        }
+        let proc = GetProcAddress(module, c"GetFileInformationByName".as_ptr().cast())?;
+        Some(std::mem::transmute::<
+            unsafe extern "system" fn() -> isize,
+            QueryByName,
+        >(proc))
+    })
+}
+
+fn stat_by_name(path: &Path) -> Option<FileFacts> {
+    const FILE_STAT_BASIC_BY_NAME_INFO: i32 = 3;
+    let query = query_by_name()?;
+    let name = wide_path(path).ok()?;
+    let mut info = FileStatBasic::default();
+    // SAFETY: the input is NUL-terminated and the buffer matches the requested class.
+    let ok = unsafe {
+        query(
+            name.as_ptr(),
+            FILE_STAT_BASIC_BY_NAME_INFO,
+            &mut info,
+            size_of::<FileStatBasic>() as u32,
+        )
+    };
+    if ok == 0
+        || info.links == 0
+        || info.attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT) != 0
+        || info.reparse_tag != 0
+        || (info.links > 1 && (info.volume_serial == 0 || info.file_id_128 == [0; 16]))
+    {
+        return None;
+    }
+    Some(FileFacts {
+        id: (info.links > 1).then_some(FileIdentity(info.volume_serial, info.file_id_128)),
+        links: info.links,
+        logical: info.end_of_file.try_into().ok()?,
+        allocated: info.allocation_size.try_into().ok()?,
+    })
+}
+
+pub fn scan_metadata(path: &Path) -> io::Result<FileFacts> {
+    stat_by_name(path).map_or_else(|| Native.inspect(path), Ok)
+}
+
+#[test]
+fn scan_stat_matches_handle_for_independent_and_shared_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("测试.bin");
+    fs::write(&file, [0u8; 10001]).unwrap();
+    for links in 1..=2 {
+        if links == 2 {
+            fs::hard_link(&file, dir.path().join("alias")).unwrap();
+        }
+        let Some(actual) = stat_by_name(&file) else {
+            // Older Windows and unsupported volumes use the handle path.
+            assert_eq!(scan_metadata(&file).unwrap().links, links);
+            continue;
+        };
+        let expected = Native.inspect(&file).unwrap();
+        assert_eq!(actual.links, links);
+        assert_eq!(actual.id, expected.id);
+        assert_eq!(actual.logical, expected.logical);
+        assert_eq!(actual.allocated, expected.allocated);
+    }
+}
+
 impl MetadataProvider for Native {
     fn inspect(&self, path: &Path) -> io::Result<FileFacts> {
         let file = open(path, 0, SHARE)?;

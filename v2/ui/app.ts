@@ -166,6 +166,34 @@ function execution(state:GcState, report:GcStateExecution){
     footer.append(confirm)
   }
 }
+function progressView(state: GcState) {
+  const box = el('div', '', 'progress')
+  const bar = el('progress')
+  const progress = state.progress
+  bar.setAttribute('aria-label', busy[state.phase])
+  if (progress) {
+    const { stage, entries, elapsed_seconds, completed, total } = progress
+    const title = stage === 'discovery' ? '正在查找工作区和缓存'
+      : stage === 'accounting' ? '正在汇总硬链接和可回收空间' : '正在统计占用并检查风险'
+    const elapsed = Math.floor(elapsed_seconds / 60) + ':' + String(elapsed_seconds % 60).padStart(2, '0')
+    const heading = el('div', '', 'line')
+    heading.append(el('strong', title), el('span', '已用 ' + elapsed))
+    if (total > 0) {
+      bar.max = total
+      bar.value = completed
+      bar.setAttribute('aria-label', '已检查目标')
+    }
+    const counts = el('div', '', 'line')
+    counts.append(el('span', '已检查 ' + entries.toLocaleString('zh-CN') + ' 个文件和目录'))
+    if (total > 0) counts.append(el('span', '目标 ' + completed + ' / ' + total))
+    box.append(heading, bar, counts)
+  } else {
+    box.append(bar)
+  }
+  box.append(el('p', state.phase === 'applying' ? '正在逐项复核并执行已确认的计划。' : '可切换到其他工具，返回时查看结果。'))
+  return box
+}
+
 function render(state:GcState){
   if(phase!==state.phase) window.scrollTo(0,0)
   phase=state.phase
@@ -177,9 +205,7 @@ function render(state:GcState){
   footer.replaceChildren()
   note(state.error || '')
   if(busy[phase]){
-    const box=el('div','','progress')
-    box.append(el('progress'),el('p',phase==='applying'?'正在逐项复核并执行已确认的计划。':'可切换到其他工具，返回时查看结果。'))
-    content.append(box)
+    content.append(progressView(state))
   }else if(state.scan) results(state.scan)
   else if(state.execution) execution(state,state.execution)
   else {

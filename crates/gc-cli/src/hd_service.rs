@@ -1,15 +1,16 @@
 //! One HD service owns the active scan and its single-use confirmation.
 use super::{Options, settings};
 use harness_gc_core::{
-    CleanupAction, Config, SafetyStatus, ScanReport, Scope, TargetKind,
+    CleanupAction, Config, SafetyStatus, ScanProgress, ScanReport, Scope, TargetKind,
     cleanup::{self, DisposalStrategy, ExecutionReport, Outcome, Request, ValidatedPlan},
-    scan,
+    scan_with_progress,
 };
 use harness_native_plugin::{Handler, Result};
 use serde_json::{Value, json};
 use std::{
     collections::HashSet,
     path::PathBuf,
+    sync::Arc,
     thread::{self, JoinHandle},
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -28,6 +29,7 @@ enum Output {
 
 struct Job {
     phase: &'static str,
+    progress: Option<Arc<ScanProgress>>,
     worker: JoinHandle<Result<Output>>,
 }
 
@@ -121,13 +123,18 @@ impl Service {
     fn start(
         &mut self,
         phase: &'static str,
+        progress: Option<Arc<ScanProgress>>,
         task: impl FnOnce() -> Result<Output> + Send + 'static,
     ) -> Result<Value> {
         let worker = thread::Builder::new()
             .name(phase.into())
             .spawn(task)
             .map_err(|e| e.to_string())?;
-        self.job = Some(Job { phase, worker });
+        self.job = Some(Job {
+            phase,
+            progress,
+            worker,
+        });
         self.preview = None;
         self.error = None;
         self.executed = None;
@@ -137,6 +144,9 @@ impl Service {
     fn status(&mut self) -> Result<Value> {
         if let Some(job) = &self.job {
             if !job.worker.is_finished() {
+                if let Some(progress) = &job.progress {
+                    return Ok(json!({"phase":job.phase, "progress":progress.snapshot()}));
+                }
                 return Ok(json!({"phase":job.phase}));
             }
             let worker = self.job.take().unwrap().worker;
@@ -188,8 +198,9 @@ impl Handler for Service {
                 let root = args.get(1).and_then(Value::as_str).ok_or("缺少目录参数")?;
                 let (config, scope) = options(category, root)?;
                 self.inventory = None;
-                self.start("scanning", move || {
-                    let report = scan(&config, &scope)?;
+                let progress = Arc::new(ScanProgress::default());
+                self.start("scanning", Some(progress.clone()), move || {
+                    let report = scan_with_progress(&config, &scope, &progress)?;
                     Ok(Output::Inventory(Box::new(Inventory {
                         config,
                         scope,
@@ -201,7 +212,7 @@ impl Handler for Service {
                 let data = self.inventory.as_ref().ok_or("请先扫描")?;
                 let request = selection(&data.report, args)?;
                 let (config, scope) = (data.config.clone(), data.scope.clone());
-                self.start("planning", move || {
+                self.start("planning", None, move || {
                     let plan = cleanup::prepare(&config, &scope, request)?;
                     Ok(Output::Preview(Box::new(plan)))
                 })
@@ -227,7 +238,7 @@ impl Handler for Service {
                 }
                 let (_, plan) = self.preview.take().unwrap();
                 self.inventory = None;
-                self.start("applying", move || {
+                self.start("applying", None, move || {
                     plan.apply()
                         .map(Output::Executed)
                         .map_err(|e| e.to_string())

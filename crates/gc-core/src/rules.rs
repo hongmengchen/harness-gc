@@ -130,6 +130,7 @@ pub fn walk(path: &Path) -> walkdir::IntoIter {
 }
 
 pub struct Discovery<'a> {
+    progress: Option<&'a crate::ScanProgress>,
     config: &'a Config,
     scope: &'a Scope,
     boundaries: &'a Boundaries,
@@ -144,6 +145,7 @@ impl<'a> Discovery<'a> {
             scope,
             boundaries,
             candidates: vec![],
+            progress: None,
             seen: HashSet::new(),
             issues: vec![],
         }
@@ -184,6 +186,9 @@ impl<'a> Discovery<'a> {
             .follow_links(false)
             .follow_root_links(false)
         {
+            if let Some(p) = self.progress {
+                p.visit();
+            }
             match entry {
                 Ok(e) if !self.boundaries.skip(e.path()) => match e.metadata() {
                     Ok(m) if !is_boundary(&m) => result.push(e.into_path()),
@@ -288,6 +293,9 @@ impl<'a> Discovery<'a> {
             }
             let mut entries = walk(&root);
             while let Some(item) = entries.next() {
+                if let Some(p) = self.progress {
+                    p.visit();
+                }
                 let e = match item {
                     Ok(e) => e,
                     Err(e) => {
@@ -335,7 +343,11 @@ impl<'a> Discovery<'a> {
         let mut projects = HashMap::<PathBuf, SystemTime>::new();
         let mut artifacts = vec![];
         let mut entries = walk(root);
+        let check_descendants = self.boundaries.has_descendant(root);
         while let Some(item) = entries.next() {
+            if let Some(p) = self.progress {
+                p.visit();
+            }
             let e = match item {
                 Ok(e) => e,
                 Err(e) => {
@@ -345,7 +357,7 @@ impl<'a> Discovery<'a> {
             };
             let p = e.path();
             let dir = e.file_type().is_dir();
-            if self.boundaries.skip(p) || !self.traversable(&e) {
+            if (check_descendants && self.boundaries.skip(p)) || !self.traversable(&e) {
                 if dir {
                     entries.skip_current_dir();
                 }
@@ -447,7 +459,11 @@ impl<'a> Discovery<'a> {
             .find(|c| c.path == path && !c.incomplete)?
             .activity
     }
-    pub fn collect(mut self) -> (Vec<Candidate>, Vec<String>) {
+    pub fn collect(
+        mut self,
+        progress: Option<&'a crate::ScanProgress>,
+    ) -> (Vec<Candidate>, Vec<String>) {
+        self.progress = progress;
         self.global();
         if self.wants("artifacts") || self.wants("worktrees") {
             let mut roots = self.config.scan.code_roots.clone();

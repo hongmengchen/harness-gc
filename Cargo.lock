@@ -324,7 +324,7 @@ dependencies = [
 
 [[package]]
 name = "harness-gc-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "harness-gc-core",
@@ -336,7 +336,7 @@ dependencies = [
 
 [[package]]
 name = "harness-gc-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "humantime",
  "jsonschema",

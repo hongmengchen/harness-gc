@@ -315,6 +315,33 @@
       "GcState": {
         "type": "object",
         "properties": {
+          "progress": {
+            "type": "object",
+            "properties": {
+              "stage": {
+                "type": "string"
+              },
+              "elapsed_seconds": {
+                "type": "integer"
+              },
+              "entries": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "completed": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "stage",
+              "elapsed_seconds",
+              "entries",
+              "total",
+              "completed"
+            ]
+          },
           "phase": {
             "type": "string"
           },

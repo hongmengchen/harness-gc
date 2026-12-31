@@ -197,7 +197,7 @@ pub fn prepare(config: &Config, scope: &Scope, request: Request) -> Result<Valid
     {
         return Err("invalid strategy for action".into());
     }
-    let scan = inventory(config, scope, Some(&request))?;
+    let scan = inventory(config, scope, Some(&request), None)?;
     let mut report = ExecutionReport {
         schema_version: "1.0",
         dry_run: true,
@@ -330,6 +330,8 @@ impl ValidatedPlan {
             );
         }
         let scanner = scan::Scanner {
+            progress: None,
+            read_only: false,
             config: &self.config,
             boundaries: &boundaries,
             processes: Some(processes),

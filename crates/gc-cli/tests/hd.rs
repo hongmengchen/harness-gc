@@ -37,6 +37,11 @@ fn desk_binds_confirmation_to_one_reviewed_plan() {
         for _ in 0..200 {
             writeln!(child.stdin.as_mut().unwrap(), "{message}").unwrap();
             let response: Value = serde_json::from_str(&lines.next().unwrap().unwrap()).unwrap();
+            if response["value"]["phase"] == "scanning" {
+                let p = &response["value"]["progress"];
+                assert!(p["entries"].is_u64() && p["elapsed_seconds"].is_u64());
+                assert!(p["completed"].as_u64().unwrap() <= p["total"].as_u64().unwrap());
+            }
             if !matches!(
                 response["value"]["phase"].as_str(),
                 Some("scanning" | "planning" | "applying")
